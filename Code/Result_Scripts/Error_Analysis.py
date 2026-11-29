@@ -31,6 +31,7 @@ X_test = pd.read_csv(
 y_test = pd.read_csv(
     os.path.join(data_folder, "Y_test.csv")
 ).values.ravel()
+threshold = 0.375
 model = Pipeline([
     ("scaler", StandardScaler()),
     ("oversampler", RandomOverSampler(
@@ -46,7 +47,8 @@ model = Pipeline([
 ])
 print("Training Tuned Gradient Boosting...")
 model.fit(X_train, y_train)
-y_pred = model.predict(X_test)
+y_prob = model.predict_proba(X_test)[:, 1]
+y_pred = (y_prob >= threshold).astype(int)
 tn, fp, fn, tp = confusion_matrix(y_test, y_pred).ravel()
 print("\n===== CONFUSION MATRIX =====")
 print(confusion_matrix(y_test, y_pred))
@@ -56,6 +58,7 @@ print("False Negatives:", fn)
 print("True Positives:", tp)
 total = len(y_test)
 print("\n===== ERROR ANALYSIS =====")
+print("Threshold:", threshold)
 print("Total Test Samples:", total)
 print("Correct Predictions:", tn + tp)
 print("Incorrect Predictions:", fp + fn)
@@ -85,6 +88,7 @@ print(classification_report(y_test, y_pred))
 error_df = X_test.copy()
 error_df["Actual"] = y_test
 error_df["Predicted"] = y_pred
+error_df["Predicted_Probability"] = y_prob
 error_df["Prediction_Result"] = "Correct"
 error_df.loc[
     (error_df["Actual"] == 1) &
